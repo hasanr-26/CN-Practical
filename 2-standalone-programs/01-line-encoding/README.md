@@ -1,6 +1,6 @@
 # Experiment 1: Line Encoding
 
-[Java](#2-how-to-perform-the-practical) · [C++](#c-implementation) · [Pseudocode](#pseudocode)
+[Java](#2-how-to-perform-the-practical) · [C++](#c-implementation) · [Pseudocode](#pseudocode) · [Wireshark quick start](#wireshark-quick-start)
 
 **Contents**
 1. Aim
@@ -14,6 +14,12 @@
 9. Viva questions
 
 ---
+
+## Wireshark quick start
+
+Run the program with `1011001` and look at the waveforms printed in the terminal. LineEncoding works entirely on the bits you type, so the exercise generates no network packets to capture.
+
+For a separate Wireshark demo, double-click your active **Wi-Fi** or **Ethernet** interface, ping a lab partner's IP address, then click the red **Stop** button. Type `icmp` in the display filter bar and press Enter. Click an **Echo (ping) request** and expand the headers to see the packet created by `ping`.
 
 ## 1. Aim
 
@@ -287,19 +293,19 @@ N = bit rate. Manchester needs 2 signal changes per bit at worst, so its baud (s
 
 **LineEncoding**
 
-```cpp
-int nrzi = -1, ami = -1, diffEnd = -1;
-for (int bit : readBits()) {
-    int polar = bit ? 1 : -1;
-    if (bit) { nrzi = -nrzi; ami = -ami; }
-    unipolar.add(bit, bit);
-    nrzL.add(polar, polar); rz.add(polar, 0);
-    nrzI.add(nrzi, nrzi);
-    bipolar.addSame(bit ? ami : 0);
-    manchester.add(-polar, polar);
-    diffEnd = bit ? -diffEnd : diffEnd; diffManchester.add(-diffEnd, diffEnd);
-}
-printLevelsAndWaveforms();
+```text
+bits = READ a string of 0s and 1s
+FOR each bit, fill the two halves of its signal
+    UNIPOLAR NRZ: use +V for 1 and 0 V for 0
+    POLAR NRZ: use +V for 1 and -V for 0
+    POLAR RZ: use the polar level, then return to 0 V
+    NRZ-I: flip on 1 and hold on 0
+    AMI: alternate +V and -V for 1, use 0 V for 0
+    MANCHESTER: rise in the middle for 1, fall for 0
+    DIFFERENTIAL MANCHESTER: flip at the start for 0
+        ALWAYS flip halfway through the bit
+END FOR
+DRAW the seven waveforms
 ```
 
 ## 6. Solution

@@ -1,6 +1,6 @@
 # Experiment 6: Go-Back-N Sliding Window
 
-[Java](#2-how-to-perform-the-practical) · [C++](#c-implementation) · [Pseudocode](#pseudocode)
+[Java](#2-how-to-perform-the-practical) · [C++](#c-implementation) · [Pseudocode](#pseudocode) · [Wireshark quick start](#wireshark-quick-start)
 
 **Contents**
 1. Aim
@@ -15,6 +15,14 @@
 10. Viva questions
 
 ---
+
+## Wireshark quick start
+
+Open Wireshark and double-click **Adapter for loopback traffic capture** if both programs are on the same Windows PC. For two PCs, choose **Wi-Fi** or **Ethernet** on either PC and point the Sender at the Receiver's IPv4 address. Start the capture before running the programs.
+
+Start **Receiver** first, then start **Sender**. At the Sender, enter `6` frames, window size `4`, and lost frame `2`. Click the red **Stop** button. In the display filter bar at the top, type `tcp.port == 5002` and press Enter.
+
+Right-click a matching packet and choose **Follow → TCP Stream**. Look for frames `3`, `4`, and `5` appearing before the first `FRAME 2`, then appearing again after it. Compare the stream with the Sender terminal to see where the timeout triggered the resend.
 
 ## 1. Aim
 
@@ -297,35 +305,35 @@ Example: Tt = 1 ms, Tp = 10 ms, a = 10. Stop-and-Wait gives 1/21, about 4.8%. GB
 
 **Sender**
 
-```cpp
-auto [n, window, dropFrame] = readInputs();
-auto socket = connectTcp(receiverIp, 5002, /* receiveTimeoutMs */ 2000);
-int base = 0, next = 0;
-while (base < n) {
-    for (; next < n && next < base + window; ++next)
-        if (next == dropFrame) dropFrame = -1;
-        else sendFrame(socket, next);
-    auto reply = readText(socket);
-    if (reply == TIMEOUT) next = base;
-    else base = ackNumber(reply) + 1;
-}
-sendText(socket, "END");
+```text
+READ the frame count, window size, and frame to skip once
+oldest = 0, next = 0
+WHILE some frames are still waiting for an ACK
+    SEND new frames within the window, skipping the chosen frame once
+    MOVE next past each frame sent or skipped
+    IF an ACK arrives within 2 seconds
+        oldest = acknowledged frame + 1
+    ELSE
+        next = oldest
+    END IF
+END WHILE
+SEND "END"
 ```
 
 **Receiver**
 
-```cpp
-auto socket = acceptTcp(listenTcp(5002));
-int expected = 0;
-while (true) {
-    string msg = readText(socket);
-    if (msg == "END") break;
-    int frame = frameNumber(msg);
-    if (frame != expected) continue;
-    deliver(frame);
-    sendAck(socket, frame);
-    ++expected;
-}
+```text
+expected = 0
+WHILE the next message is a frame
+    frame = READ its number
+    IF frame equals expected
+        ACCEPT frame
+        SEND an ACK for frame
+        expected = expected + 1
+    ELSE
+        DISCARD frame
+    END IF
+END WHILE
 ```
 
 ## 6. Solution

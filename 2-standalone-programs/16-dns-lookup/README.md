@@ -1,6 +1,6 @@
 # Experiment 16: DNS Lookup
 
-[Java](#2-how-to-perform-the-practical) · [C++](#c-implementation) · [Pseudocode](#pseudocode)
+[Java](#2-how-to-perform-the-practical) · [C++](#c-implementation) · [Pseudocode](#pseudocode) · [Wireshark quick start](#wireshark-quick-start)
 
 **Contents**
 1. Aim
@@ -14,6 +14,14 @@
 9. Viva questions
 
 ---
+
+## Wireshark quick start
+
+Open Wireshark and double-click the active **Wi-Fi** or **Ethernet** interface. In the display filter bar, type `dns` and press Enter. Run DNSLookup, choose `1` and enter `example.com`, then choose `2` and enter `8.8.8.8`.
+
+Click the red **Stop** button, select a DNS packet, and expand **Domain Name System**. Look for an **A** or **AAAA** query and its answer for the forward lookup, and a **PTR** query for the reverse lookup when one was sent.
+
+If there are no matching packets, the system may have used a cached answer or encrypted DNS. For a separate plain DNS example, start another capture and run `nslookup example.com` in Command Prompt. Match the query and response for that name if your network allows plain DNS.
 
 ## 1. Aim
 
@@ -339,19 +347,19 @@ nslookup google.com 1.1.1.1  ask a specific DNS server
 
 **DNSLookup**
 
-```cpp
-for (int choice = readMenuChoice(); choice != 3; choice = readMenuChoice()) {
-    try {
-        if (choice == 1) {
-            string host = readHostName();
-            for (auto ip : resolveAll(host)) print(host, ip);
-        } else if (choice == 2) {
-            auto ip = readIpAddress();
-            auto name = reverseLookup(ip);
-            print(ip, name ? name : "No PTR record found");
-        } else print("Invalid choice");
-    } catch (LookupError) { print("Could not resolve"); }
-}
+```text
+REPEAT
+    choice = READ the menu option
+    IF choice is forward lookup
+        name = READ a host name
+        PRINT the IPv4 and IPv6 addresses returned
+    ELSE IF choice is reverse lookup
+        address = READ an IP address
+        PRINT the host name or "No PTR record found"
+    ELSE IF choice is exit, STOP
+    END IF
+    SHOW a message for an invalid option or failed lookup
+END REPEAT
 ```
 
 ## 6. Solution

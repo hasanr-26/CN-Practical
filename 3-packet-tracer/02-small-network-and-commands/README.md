@@ -1,5 +1,7 @@
 # Experiment 2A: Small Network with a Switch, Ping, Simulation, and Network Commands
 
+[Wireshark quick start](#wireshark-quick-start)
+
 **Contents**
 1. Aim
 2. How to perform the practical
@@ -12,6 +14,12 @@
 9. Viva questions
 
 ---
+
+## Wireshark quick start
+
+For the Packet Tracer topology, click **Simulation**, open **Edit Filters**, and show **ARP** and **ICMP**. From PC0, send a ping to PC1 (`192.168.1.2`). Click **Capture/Forward** to step through the events, then click a packet envelope to inspect its headers.
+
+To try the same thing with Wireshark on a real lab network, start a capture on the active **Wi-Fi** or **Ethernet** interface. Ping a lab partner's IPv4 address, stop the capture, and enter `arp || icmp` in the display filter bar. Look for an ICMP Echo request and reply. ARP may appear if the PC needed to learn a local MAC address.
 
 ## 1. Aim
 

@@ -1,6 +1,6 @@
 # Experiment 4: CRC (Cyclic Redundancy Check)
 
-[Java](#2-how-to-perform-the-practical) · [C++](#c-implementation) · [Pseudocode](#pseudocode)
+[Java](#2-how-to-perform-the-practical) · [C++](#c-implementation) · [Pseudocode](#pseudocode) · [Wireshark quick start](#wireshark-quick-start)
 
 **Contents**
 1. Aim
@@ -15,6 +15,14 @@
 10. Viva questions
 
 ---
+
+## Wireshark quick start
+
+Open Wireshark and double-click **Adapter for loopback traffic capture** if both programs are on the same Windows PC. For two PCs, choose **Wi-Fi** or **Ethernet** on either PC and point the Sender at the Receiver's IPv4 address. Start the capture before running the programs.
+
+Start **Receiver** first, then start **Sender**. Enter `100100`, `1101`, and `3` at the Sender prompts. Click the red **Stop** button. In the display filter bar at the top, type `tcp.port == 5050` and press Enter.
+
+Right-click a matching packet and choose **Follow → TCP Stream**. Look for the generator `1101`, the damaged codeword `101100001`, the `NAK`, the corrected copy `100100001`, and the final `ACK`. These replies appear as text inside the stream.
 
 ## 1. Aim
 
@@ -319,36 +327,34 @@ Our toy generator `1101` = x^3 + x^2 + 1 has value 1 at x = 1 (1+1+1 = 1 in mod 
 
 **Sender**
 
-```cpp
-auto [data, gen, flip] = readCrcInputs();
-int r = gen.size() - 1;
-string work = data + zeros(r);
-for (int i = 0; i < data.size(); ++i)
-    if (work[i] == '1') xorAt(work, i, gen);  // XOR gen into work at i
-string code = data + tail(work, r);
-string sent = code;
-if (1 <= flip && flip <= sent.size()) toggleBit(sent, flip - 1);
-auto socket = connectTcp(receiverIp, 5050);
-sendText(socket, gen);
-sendText(socket, sent);
-if (readText(socket) == "NAK") { sendText(socket, code); print(readText(socket)); }
+```text
+READ the data bits, generator bits, and optional bit to flip
+extra bits = length of generator - 1
+padded data = data followed by that many zeros
+remainder = DIVIDE padded data by generator using XOR
+codeword = data followed by remainder
+sent copy = codeword with the chosen bit flipped, if any
+SEND generator, then sent copy
+IF the reply is "NAK"
+    RESEND the original codeword
+    READ the final reply
+END IF
 ```
 
 **Receiver**
 
-```cpp
-auto socket = acceptTcp(listenTcp(5050));
-string gen = readText(socket);
-int r = gen.size() - 1;
-while (true) {
-    string code = readText(socket), work = code;
-    for (int i = 0; i + gen.size() <= work.size(); ++i)
-        if (work[i] == '1') xorAt(work, i, gen);
-    if (tail(work, r) != zeros(r)) { sendText(socket, "NAK"); continue; }
-    print(code.substr(0, code.size() - r));
-    sendText(socket, "ACK");
-    break;
-}
+```text
+generator = RECEIVE the generator bits
+REPEAT
+    codeword = RECEIVE the next codeword
+    remainder = DIVIDE codeword by generator using XOR
+    IF remainder contains a 1
+        SEND "NAK"
+    ELSE
+        PRINT the data bits without the CRC bits
+        SEND "ACK"
+    END IF
+UNTIL "ACK" was sent
 ```
 
 ## 6. Solution

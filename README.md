@@ -14,6 +14,14 @@ Every experiment folder has a `README.md` that starts with **how to perform the 
 
 ---
 
+## Wireshark quick start
+
+On Windows, open Wireshark and double-click **Adapter for loopback traffic capture** for two programs running on the same PC. If that interface is missing, check that Wireshark was installed with Npcap. For two PCs on the same network, find the Server or Receiver's IPv4 address with `ipconfig`, use it in place of `127.0.0.1` on the Client or Sender, and capture on the active **Wi-Fi** or **Ethernet** interface of either PC. [Wireshark loopback setup](https://wiki.wireshark.org/captureSetup/loopback)
+
+Start the capture before running the exercise. When the programs finish, click the red **Stop** button. Enter the exercise's filter in the display filter bar at the top, for example `tcp.port == 5011` for the calculator. Click any matching packet to see its headers, or right-click it and choose **Follow → TCP Stream** or **Follow → UDP Stream** to read what the programs sent. Use **File → Save As** to keep the capture. [Wireshark guide to following streams](https://www.wireshark.org/docs/wsug_html_chunked/ChAdvFollowStreamSection.html) · [Saving a capture](https://www.wireshark.org/docs/wsug_html_chunked/ChIOSaveSection.html)
+
+Each experiment guide has a **Wireshark quick start** with sample traffic, a filter, and what to look for. For simulated networks, open **Simulation** in Packet Tracer to inspect packet events. [Cisco Packet Tracer Simulation Mode](https://tutorials.ptnetacad.net/help/default/mode_simulation.htm)
+
 ## Folder layout
 
 The experiment numbers are the same as in the [official experiment list](experiments.md).

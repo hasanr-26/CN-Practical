@@ -1,5 +1,7 @@
 # Experiment 8: Dynamic Routing Deployment via Single-Area OSPFv2
 
+[Wireshark quick start](#wireshark-quick-start)
+
 **Contents**
 1. Aim
 2. How to perform the practical
@@ -12,6 +14,12 @@
 9. Viva questions
 
 ---
+
+## Wireshark quick start
+
+In Packet Tracer, switch to **Simulation** and enable **OSPF** and **ICMP** in **Edit Filters**. Click **Capture/Forward** to view an OSPF Hello envelope, then ping `192.168.3.10` from PC1 and step through the ICMP packets to see which routers forward them.
+
+If the lab uses physical routers, capture on the lab interface that sees the traffic between the routers. Stop and enter `ospf || icmp` in Wireshark's display filter bar. Open an OSPF Hello to see its Router ID and Area ID, or open an ICMP packet to check the ping addresses.
 
 ## 1. Aim
 

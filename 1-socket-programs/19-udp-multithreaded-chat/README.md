@@ -1,6 +1,6 @@
 # Experiment 19: UDP Multithreaded chat
 
-[Java](#2-how-to-perform-the-practical) · [C++](#c-implementation) · [Pseudocode](#pseudocode)
+[Java](#2-how-to-perform-the-practical) · [C++](#c-implementation) · [Pseudocode](#pseudocode) · [Wireshark quick start](#wireshark-quick-start)
 
 **Contents**
 1. Aim
@@ -14,6 +14,14 @@
 9. Viva questions
 
 ---
+
+## Wireshark quick start
+
+Open Wireshark and double-click **Adapter for loopback traffic capture** if both programs are on the same Windows PC. For two PCs, choose **Wi-Fi** or **Ethernet** on either PC and point the Client at the Server's IPv4 address. Start the capture before running the programs.
+
+Start **Server** first, then start **Client**. Send a line from each window, then type `bye`. Click the red **Stop** button. In the display filter bar at the top, type `udp.port == 5019` and press Enter.
+
+Right-click a matching packet and choose **Follow → UDP Stream**. Look for `joined the chat`, the messages in both directions, and `bye`. In the main Wireshark window, click the join packet and expand **User Datagram Protocol** to find the Client's source port and the Server's destination port `5019`.
 
 ## 1. Aim
 
@@ -269,36 +277,36 @@ from the packet. The server has no other way to find out the client's random por
 
 **Server**
 
-```cpp
-auto socket = bindUdp(5019);
-auto [hello, client] = receiveDatagram(socket);
-print(hello);
-startThread([&] {
-    for (auto msg : incomingDatagrams(socket)) {
-        print(msg); if (msg == "bye") endChat();
-    }
-});
-while (auto line = readLineOrEof()) {
-    sendDatagram(socket, client, line); if (line == "bye") break;
-}
-endChat();
+```text
+OPEN a UDP socket on port 5019
+RECEIVE the join message and remember the client's address
+START a receive thread
+    REPEAT
+        PRINT the next packet's message
+    UNTIL "bye" arrives
+ON the main thread
+    REPEAT
+        line = READ from the keyboard
+        SEND line to the client's address
+    UNTIL line is "bye"
+END the chat when either thread finishes
 ```
 
 **Client**
 
-```cpp
-auto socket = openUdp();
-auto server = endpoint(serverIp, 5019);
-sendDatagram(socket, server, "joined the chat");
-startThread([&] {
-    for (auto msg : incomingDatagrams(socket)) {
-        print(msg); if (msg == "bye") endChat();
-    }
-});
-while (auto line = readLineOrEof()) {
-    sendDatagram(socket, server, line); if (line == "bye") break;
-}
-endChat();
+```text
+OPEN a UDP socket and set the server address
+SEND "joined the chat" to the server
+START a receive thread
+    REPEAT
+        PRINT the next packet's message
+    UNTIL "bye" arrives
+ON the main thread
+    REPEAT
+        line = READ from the keyboard
+        SEND line to the server
+    UNTIL line is "bye"
+END the chat when either thread finishes
 ```
 
 ## 6. Solution

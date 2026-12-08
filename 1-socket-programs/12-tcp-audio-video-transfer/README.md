@@ -1,6 +1,6 @@
 # Experiment 12: TCP Audio file transfer + Video file transfer
 
-[Java](#2-how-to-perform-the-practical) · [C++](#c-implementation) · [Pseudocode](#pseudocode)
+[Java](#2-how-to-perform-the-practical) · [C++](#c-implementation) · [Pseudocode](#pseudocode) · [Wireshark quick start](#wireshark-quick-start)
 
 **Contents**
 1. Aim
@@ -14,6 +14,14 @@
 9. Viva questions
 
 ---
+
+## Wireshark quick start
+
+Open Wireshark and double-click **Adapter for loopback traffic capture** if both programs are on the same Windows PC. For two PCs, choose **Wi-Fi** or **Ethernet** on either PC and point the Client at the Server's IPv4 address. Start the capture before running the programs.
+
+Start **Server** first, then start **Client**. Send a small `song.wav` and then a `clip.mp4` from the Client. Type `exit` when both finish. Click the red **Stop** button. In the display filter bar at the top, type `tcp.port == 5012` and press Enter.
+
+Right-click a matching packet and choose **Follow → TCP Stream**. Look for the file names and the `OK, got ... bytes` replies. The audio and video bytes are binary, so most of the stream appears as dots in ASCII view. Check the files saved with the `received_` prefix.
 
 ## 1. Aim
 
@@ -336,35 +344,34 @@ completely different. Same hash on both sides = perfect copy.
 
 **Server**
 
-```cpp
-auto client = acceptTcp(listenTcp(5012));
-while (true) {
-    string name = readText(client);
-    if (name == "exit") break;
-    int64_t size = readInt64(client), remaining = size;
-    auto output = openBinaryWriter("received_" + name);
-    while (remaining > 0) {
-        auto bytes = readExactly(client, min(4096, remaining));
-        output.write(bytes); remaining -= bytes.size();
-    }
-    output.close(); sendText(client, "OK, got " + toText(size) + " bytes");
-}
+```text
+LISTEN on TCP port 5012 and accept the client
+WHILE the next file name is something other than "exit"
+    size = READ the file size
+    OPEN "received_" + the file name
+    remaining = size
+    WHILE remaining is more than 0
+        READ up to 4096 bytes, limited to remaining
+        WRITE those bytes and subtract their count from remaining
+    END WHILE
+    CLOSE the file and confirm the number of bytes received
+END WHILE
 ```
 
 **Client**
 
-```cpp
-auto server = connectTcp(serverIp, 5012);
-while (true) {
-    string path = readLine();
-    if (path == "exit") { sendText(server, "exit"); break; }
-    auto file = openBinaryReader(path);
-    sendText(server, baseName(path));
-    sendInt64(server, file.size());
-    while (auto bytes = file.readChunk(4096))
-        sendBytes(server, bytes);
-    print(readText(server));
-}
+```text
+CONNECT to the server on TCP port 5012
+REPEAT
+    path = READ a file path
+    IF path is "exit", SEND "exit" and STOP
+    OPEN the file
+    SEND its name and size
+    WHILE the file has more bytes
+        READ and SEND the next chunk of up to 4096 bytes
+    END WHILE
+    PRINT the server's confirmation
+END REPEAT
 ```
 
 ## 6. Solution

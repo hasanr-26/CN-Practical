@@ -1,6 +1,6 @@
 # Experiment 5: One Bit ARQ (Stop-and-Wait) Sliding Window
 
-[Java](#2-how-to-perform-the-practical) · [C++](#c-implementation) · [Pseudocode](#pseudocode)
+[Java](#2-how-to-perform-the-practical) · [C++](#c-implementation) · [Pseudocode](#pseudocode) · [Wireshark quick start](#wireshark-quick-start)
 
 **Contents**
 1. Aim
@@ -15,6 +15,14 @@
 10. Viva questions
 
 ---
+
+## Wireshark quick start
+
+Open Wireshark and double-click **Adapter for loopback traffic capture** if both programs are on the same Windows PC. For two PCs, choose **Wi-Fi** or **Ethernet** on either PC and point the Sender at the Receiver's IPv4 address. Start the capture before running the programs.
+
+Start **Receiver** first, then start **Sender**. Enter `4` at the Receiver's lost-ACK prompt. At the Sender, enter `6` frames and choose frame `2` to drop. Click the red **Stop** button. In the display filter bar at the top, type `tcp.port == 5001` and press Enter.
+
+Right-click a matching packet and choose **Follow → TCP Stream**. Find `FRAME 2 SEQ 0` after the Sender's timeout, and spot `FRAME 4 SEQ 0` appearing twice because its first ACK was skipped. Use the Sender terminal to check the timeout messages; `ACK 0` in the stream is a message from the lab program.
 
 ## 1. Aim
 
@@ -298,36 +306,34 @@ Example: Tt = 1 ms, Tp = 10 ms gives a = 10, so S&W efficiency = 1/21, about 4.8
 
 **Sender**
 
-```cpp
-auto [n, dropFrame] = readInputs();
-auto socket = connectTcp(receiverIp, 5001);
-setReceiveTimeout(socket, 2000);
-int frame = 0;
-while (frame < n) {
-    int seq = frame % 2;
-    if (frame == dropFrame) dropFrame = -1;  // simulate loss once
-    else sendFrame(socket, frame, seq);
-    if (readText(socket) == TIMEOUT) continue;
-    ++frame;
-}
-sendText(socket, "END");
+```text
+READ the frame count and the frame to skip once
+frame = 0
+WHILE frame is within the frame count
+    sequence = 0 for even frames, 1 for odd frames
+    SEND frame and sequence unless this is the chosen skip
+    WAIT up to 2 seconds for an ACK
+    IF an ACK arrives
+        MOVE to the next frame
+    END IF
+END WHILE
+SEND "END"
 ```
 
 **Receiver**
 
-```cpp
-int dropAck = readInt(), expected = 0;
-auto socket = acceptTcp(listenTcp(5001));
-while (true) {
-    string msg = readText(socket);
-    if (msg == "END") break;
-    auto [frame, seq] = parseFrame(msg);
-    if (seq == expected) {
-        deliver(frame); expected = 1 - expected;
-    }  // duplicates still get an ACK
-    if (frame == dropAck) dropAck = -1;
-    else sendAck(socket, seq);
-}
+```text
+READ the frame whose ACK should be skipped once
+expected = 0
+WHILE the next message is a frame
+    READ its frame number and sequence bit
+    IF sequence matches expected
+        ACCEPT the frame and switch expected between 0 and 1
+    ELSE
+        DISCARD the duplicate
+    END IF
+    SEND an ACK for that sequence, except on the chosen first skip
+END WHILE
 ```
 
 ## 6. Solution

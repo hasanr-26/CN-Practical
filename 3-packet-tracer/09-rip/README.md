@@ -1,5 +1,7 @@
 # Experiment 9: Dynamic Routing Deployment via RIP
 
+[Wireshark quick start](#wireshark-quick-start)
+
 **Contents**
 1. Aim
 2. How to perform the practical
@@ -12,6 +14,12 @@
 9. Viva questions
 
 ---
+
+## Wireshark quick start
+
+In Packet Tracer, switch to **Simulation** and enable **RIP** and **ICMP** in **Edit Filters**. Use **Capture/Forward** until a RIP update appears and click the envelope to see an advertised network. Then ping `192.168.3.10` from PC1 to see the routed traffic.
+
+If the lab uses physical routers, capture on the lab interface that sees their routing updates. In Wireshark, stop the capture and type `udp.port == 520 || icmp` in the display filter bar. Expand the RIP details to see a network address and its metric.
 
 ## 1. Aim
 

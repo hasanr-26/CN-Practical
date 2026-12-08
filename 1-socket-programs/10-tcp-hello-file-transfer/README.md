@@ -1,6 +1,6 @@
 # Experiment 10: TCP Say Hello to each other + File transfer
 
-[Java](#2-how-to-perform-the-practical) · [C++](#c-implementation) · [Pseudocode](#pseudocode)
+[Java](#2-how-to-perform-the-practical) · [C++](#c-implementation) · [Pseudocode](#pseudocode) · [Wireshark quick start](#wireshark-quick-start)
 
 **Contents**
 1. Aim
@@ -14,6 +14,14 @@
 9. Viva questions
 
 ---
+
+## Wireshark quick start
+
+Open Wireshark and double-click **Adapter for loopback traffic capture** if both programs are on the same Windows PC. For two PCs, choose **Wi-Fi** or **Ethernet** on either PC and point the Client at the Server's IPv4 address. Start the capture before running the programs.
+
+Start **Server** first, then start **Client**. Create a small `test.txt` as shown below and enter its path at the Client prompt. Click the red **Stop** button. In the display filter bar at the top, type `tcp.port == 5010` and press Enter.
+
+Right-click a matching packet and choose **Follow → TCP Stream**. Look for both greetings, the name `test.txt`, its text, and the server's confirmation. Check that `received_test.txt` exists in the Server's folder.
 
 ## 1. Aim
 
@@ -287,29 +295,27 @@ random ephemeral port from the OS (you will see something like 51234 in Wireshar
 
 **Server**
 
-```cpp
-auto client = acceptTcp(listenTcp(5010));
-print(readText(client));
-sendText(client, "Hello from Server!");
-string name = readText(client);
-string contents = readText(client);
-saveTextFile("received_" + name, contents);
-sendText(client, "File " + name + " received");
-close(client);
+```text
+LISTEN on TCP port 5010 and accept the client
+PRINT the greeting from the client
+SEND "Hello from Server!"
+name = READ the file name
+contents = READ the file text
+SAVE contents as "received_" + name
+SEND a confirmation
+CLOSE the connection
 ```
 
 **Client**
 
-```cpp
-auto server = connectTcp(serverIp, 5010);
-sendText(server, "Hello from Client!");
-print(readText(server));
-string path = readLine();
-string contents = readTextFile(path);
-sendText(server, baseName(path));
-sendText(server, contents);
-print(readText(server));
-close(server);
+```text
+CONNECT to the server on TCP port 5010
+SEND "Hello from Client!"
+PRINT the greeting from the server
+path = READ a file path
+SEND the file name, then its text
+PRINT the server's confirmation
+CLOSE the connection
 ```
 
 ## 6. Solution

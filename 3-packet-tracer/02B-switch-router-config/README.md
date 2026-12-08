@@ -1,5 +1,7 @@
 # Experiment 2B: Switch and Router Configuration, Switch Port Assignment
 
+[Wireshark quick start](#wireshark-quick-start)
+
 **Contents**
 1. Aim
 2. How to perform the practical
@@ -11,6 +13,12 @@
 8. Viva questions
 
 ---
+
+## Wireshark quick start
+
+In Packet Tracer, choose **Simulation** and enable **ARP** and **ICMP** in **Edit Filters**. On PC0, ping PC2 at `192.168.2.10`. Use **Capture/Forward** and click the packet envelope at the router to see it move between the LANs.
+
+On a real lab network with two configured subnets, start Wireshark on the sending PC's **Ethernet** interface, ping a host in the other subnet, then stop and filter `arp || icmp`. Expand the packet details and compare the remote host's destination IP with the local gateway's destination MAC.
 
 ## 1. Aim
 

@@ -2,6 +2,8 @@
 
 > The simpler class version (2 subnets, 2 switches) is in [README.md](README.md). Both are correct.
 
+[Wireshark quick start](#wireshark-quick-start)
+
 **Contents**
 1. Aim
 2. How to perform the practical
@@ -13,6 +15,12 @@
 8. Viva questions
 
 ---
+
+## Wireshark quick start
+
+In Packet Tracer, choose **Simulation** and enable **ARP** and **ICMP**. From PC-A1, ping PC-A2 (`192.168.1.3`) and then PC-B1 (`192.168.1.66`). Step through the events with **Capture/Forward** and open the envelope at the router for the ping between VLANs.
+
+On real lab hardware, capture on an interface that can see the switch-to-router trunk if you want to inspect VLAN tags. After the ping, stop and enter `vlan && icmp` in Wireshark's display filter bar. Expand **802.1Q Virtual LAN** and check for VLAN IDs `10` and `20` on the respective legs.
 
 ## 1. Aim
 

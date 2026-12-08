@@ -1,6 +1,6 @@
 # 00 - Socket basics: learn once, reuse everywhere
 
-[Java](#1-how-to-use-this) · [C++](#c-implementation) · [Pseudocode](#pseudocode)
+[Java](#1-how-to-use-this) · [C++](#c-implementation) · [Pseudocode](#pseudocode) · [Wireshark quick start](#wireshark-quick-start)
 
 **Contents**
 1. How to use this (run both skeletons once)
@@ -21,6 +21,14 @@ Experiments 03, 04, 05, 06, 07, 10, 11, 12, 13, 18 and 19 are all the **same two
 2 minutes, every one of those experiments becomes "skeleton + 10 to 30 lines of logic".
 
 ---
+
+## Wireshark quick start
+
+Open Wireshark and double-click **Adapter for loopback traffic capture** if the client and server are on the same Windows PC. On Linux use **lo**, and on macOS use **lo0**. On two PCs, choose the active Wi-Fi or Ethernet interface on either PC and point the client at the server's IPv4 address.
+
+Start the TCP server, then the TCP client. Repeat with the UDP server and client while the capture is still running. Click the red **Stop** button.
+
+Type `tcp.port == 5010` in the display filter bar and press Enter. Find the TCP handshake (`SYN`, `SYN, ACK`, `ACK`), then right-click a TCP packet and choose **Follow → TCP Stream** to see `Hello` and `Got it: Hello`. Change the filter to `udp.port == 5013` to see the two UDP datagrams carrying those messages.
 
 ## 1. How to use this
 
@@ -260,48 +268,47 @@ Key point for viva: in Java, **one constructor does several primitives**.
 
 **Server**
 
-```cpp
-auto listener = listenTcp(5010);
-auto client = acceptTcp(listener);
-string msg = readText(client);
-print(msg);
-sendText(client, "Got it: " + msg);
-close(client);
-close(listener);
+```text
+TCP SERVER
+    LISTEN on port 5010
+    ACCEPT a client
+    message = READ from the client
+    SEND "Got it: " + message to the client
+    CLOSE the connection
 ```
 
 **Client**
 
-```cpp
-auto server = connectTcp(serverIp, 5010);
-sendText(server, "Hello");
-string reply = readText(server);
-print(reply);
-close(server);
+```text
+TCP CLIENT
+    CONNECT to the server on port 5010
+    SEND "Hello"
+    reply = READ from the server
+    PRINT reply
+    CLOSE the connection
 ```
 
 ### UDP skeleton
 
 **Server**
 
-```cpp
-auto socket = bindUdp(5013);
-auto [payload, clientAddress] = receiveDatagram(socket);
-string msg = decodeText(payload);
-print(msg);
-sendDatagram(socket, clientAddress, "Got it: " + msg);
-close(socket);
+```text
+UDP SERVER
+    OPEN a UDP socket on port 5013
+    message, client address = RECEIVE a packet
+    SEND "Got it: " + message to the client address
+    CLOSE the socket
 ```
 
 **Client**
 
-```cpp
-auto socket = openUdp();
-auto serverAddress = endpoint(serverIp, 5013);
-sendDatagram(socket, serverAddress, "Hello");
-auto [payload, from] = receiveDatagram(socket);
-print(decodeText(payload));
-close(socket);
+```text
+UDP CLIENT
+    OPEN a UDP socket
+    SEND "Hello" to the server on port 5013
+    reply = RECEIVE a packet
+    PRINT reply
+    CLOSE the socket
 ```
 
 ## 5. TCP skeleton (memorise this)

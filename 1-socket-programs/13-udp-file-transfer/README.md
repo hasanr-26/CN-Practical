@@ -1,6 +1,6 @@
 # Experiment 13: UDP File transfer (Script, Text, Audio, Video)
 
-[Java](#2-how-to-perform-the-practical) · [C++](#c-implementation) · [Pseudocode](#pseudocode)
+[Java](#2-how-to-perform-the-practical) · [C++](#c-implementation) · [Pseudocode](#pseudocode) · [Wireshark quick start](#wireshark-quick-start)
 
 **Contents**
 1. Aim
@@ -14,6 +14,14 @@
 9. Viva questions
 
 ---
+
+## Wireshark quick start
+
+Open Wireshark and double-click **Adapter for loopback traffic capture** if both programs are on the same Windows PC. For two PCs, choose **Wi-Fi** or **Ethernet** on either PC and point the Client at the Server's IPv4 address. Start the capture before running the programs.
+
+Start **Server** first, then start **Client**. Send a small `test.txt` first so the packet contents are easy to recognize, then type `exit`. Click the red **Stop** button. In the display filter bar at the top, type `udp.port == 5013` and press Enter.
+
+Right-click a matching packet and choose **Follow → UDP Stream**. Look for the file name, its size, the file text, and the `END` marker. Click the individual packets in the main Wireshark window to see that each part arrived in a separate datagram.
 
 ## 1. Aim
 
@@ -350,36 +358,34 @@ and losing any one fragment loses the whole datagram.
 
 **Server (receiver)**
 
-```cpp
-auto socket = bindUdp(5013);
-while (true) {
-    string name = receiveTextDatagram(socket);
-    if (name == "exit") break;
-    int64_t size = toInt(receiveTextDatagram(socket)), received = 0;
-    auto output = openBinaryWriter("received_" + name);
-    for (auto bytes : incomingPayloads(socket)) {
-        if (bytes == encodeText("END")) break;
-        output.write(bytes); received += bytes.size();
-    }
-    print(received, size, received == size ? "complete" : "size mismatch");
-}
+```text
+OPEN a UDP socket on port 5013
+WHILE the next file name is something other than "exit"
+    size = RECEIVE the announced file size
+    OPEN "received_" + the file name
+    received = 0
+    WHILE the next packet is a data packet
+        WRITE its bytes and ADD its length to received
+    END WHILE when the "END" packet arrives
+    CLOSE the file
+    PRINT received, size, and whether the counts match
+END WHILE
 ```
 
 **Client (sender)**
 
-```cpp
-auto socket = openUdp();
-auto server = endpoint(serverIp, 5013);
-while (true) {
-    string path = readLine();
-    if (path == "exit") { sendDatagram(socket, server, "exit"); break; }
-    auto file = openBinaryReader(path);
-    sendDatagram(socket, server, baseName(path));
-    sendDatagram(socket, server, toText(file.size()));
-    while (auto bytes = file.readChunk(1024))
-        sendDatagram(socket, server, bytes);
-    sendDatagram(socket, server, "END");
-}
+```text
+OPEN a UDP socket
+REPEAT
+    path = READ a file path
+    IF path is "exit", SEND "exit" and STOP
+    OPEN the file
+    SEND the file name and size in separate packets
+    WHILE the file has more bytes
+        SEND the next chunk of up to 1024 bytes as one packet
+    END WHILE
+    SEND "END"
+END REPEAT
 ```
 
 ## 6. Solution

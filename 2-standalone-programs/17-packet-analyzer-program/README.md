@@ -1,6 +1,6 @@
 # Experiment 17: Packet Analyzer Program
 
-[Java](#2-how-to-perform-the-practical) · [C++](#c-implementation) · [Pseudocode](#pseudocode)
+[Java](#2-how-to-perform-the-practical) · [C++](#c-implementation) · [Pseudocode](#pseudocode) · [Wireshark quick start](#wireshark-quick-start)
 
 **Contents**
 1. Aim
@@ -14,6 +14,14 @@
 9. Viva questions
 
 ---
+
+## Wireshark quick start
+
+Open Wireshark and double-click **Ethernet**, or use **Wi-Fi** if its captured frames show **Ethernet II** in the packet details. In Command Prompt, run `curl.exe -4 http://example.com` and `nslookup -type=A example.com`, then click the red **Stop** button.
+
+For **HexAnalyzer**, type `eth && ip && tcp` in the display filter bar and press Enter. Right-click a packet in the top list, choose **Copy → …as a Hex Stream**, and paste it into HexAnalyzer. Try `eth && ip && udp` for a UDP example. Compare the MAC addresses, IP addresses, and ports with the packet details in Wireshark.
+
+For **PacketAnalyzer**, choose **File → Save As** and select the format ending in **- pcap**. Save as `capture.pcap` beside the program, then enter that name when PacketAnalyzer asks. Open the same file in Wireshark to compare the packet headers.
 
 ## 1. Aim
 
@@ -377,35 +385,34 @@ Careful: the pcap headers are written in the **PC's** byte order (little-endian 
 
 **HexAnalyzer**
 
-```cpp
-auto frame = hexToBytes(keepHexDigits(readLine()));
-auto eth = readEthernet(frame, 0);
-print(eth.destination, eth.source, eth.type);
-if (eth.type != 0x0800) return;
-int ipStart = 14;
-auto ip = readIpv4(frame, ipStart);
-print(ip.version, ip.ihl * 4, ip.totalLength, ip.ttl, ip.protocol, ip.source, ip.destination);
-int transport = ipStart + ip.ihl * 4;
-if (ip.protocol == 6) print(readTcp(frame, transport));
-else if (ip.protocol == 17) print(readUdp(frame, transport));
-else print("Unsupported transport protocol");
+```text
+hex = READ one frame copied from Wireshark
+frame = TURN each pair of hex digits into one byte
+PRINT the Ethernet addresses and frame type
+IF the frame type is IPv4
+    READ the IP header starting at byte 14
+    PRINT the IP addresses, length, TTL, and protocol
+    MOVE past the IP header using its length
+    IF the protocol is TCP, PRINT the TCP fields
+    IF the protocol is UDP, PRINT the UDP fields
+END IF
 ```
 
 **PacketAnalyzer**
 
-```cpp
-auto file = readBinaryFile(readLine());
-auto order = pcapByteOrder(readU32(file, 0, BIG_ENDIAN));
-if (!order || readU32(file, 20, order) != ETHERNET) return;
-int count = 0;
-for (int pos = 24; pos + 16 <= file.size();) {
-    int length = readU32(file, pos + 8, order), start = pos + 16;
-    if (start + length > file.size()) return error("Truncated record");
-    print(++count, length);
-    decodeEthernetIpv4TcpUdp(file.slice(start, length));
-    pos = start + length;
-}
-print(count);
+```text
+file = READ the capture file
+USE its header to check the capture format, byte order, and Ethernet link type
+MOVE to the first packet record at byte 24
+packet count = 0
+WHILE a full record header remains
+    length = READ the recorded size of the frame
+    IF the frame is cut off, report an error and stop
+    frame = READ that many bytes after the record header
+    DECODE the frame like HexAnalyzer
+    ADD 1 to packet count and move to the next record
+END WHILE
+PRINT packet count
 ```
 
 ## 6. Solution

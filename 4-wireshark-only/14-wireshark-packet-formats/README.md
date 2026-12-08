@@ -1,5 +1,7 @@
 # Experiment 14: Wireshark Packet Formats
 
+[Wireshark quick start](#wireshark-quick-start)
+
 **Contents**
 1. Aim
 2. How to perform the practical
@@ -12,6 +14,12 @@
 9. Viva questions
 
 ---
+
+## Wireshark quick start
+
+Open Wireshark and double-click your active **Ethernet** or **Wi-Fi** interface. In Command Prompt, ping a lab partner's IPv4 address, run `curl.exe -4 http://example.com`, and run `nslookup -type=A example.com`. Click the red **Stop** button.
+
+Type `icmp` in the display filter bar and open a ping packet. Expand **Ethernet II** for the MAC addresses and **Internet Protocol Version 4** for the IP addresses. Then try `ip && tcp.port == 80` for a TCP packet and `ip && udp.port == 53` for a UDP packet. Expand each protocol to find its source and destination ports.
 
 ## 1. Aim
 

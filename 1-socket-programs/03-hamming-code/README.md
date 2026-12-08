@@ -1,6 +1,6 @@
 # Experiment 3: Hamming Code (error detection and correction)
 
-[Java](#2-how-to-perform-the-practical) · [C++](#c-implementation) · [Pseudocode](#pseudocode)
+[Java](#2-how-to-perform-the-practical) · [C++](#c-implementation) · [Pseudocode](#pseudocode) · [Wireshark quick start](#wireshark-quick-start)
 
 **Contents**
 1. Aim
@@ -14,6 +14,14 @@
 9. Viva questions
 
 ---
+
+## Wireshark quick start
+
+Open Wireshark and double-click **Adapter for loopback traffic capture** if both programs are on the same Windows PC. For two PCs, choose **Wi-Fi** or **Ethernet** on either PC and point the Sender at the Receiver's IPv4 address. Start the capture before running the programs.
+
+Start **Receiver** first, then start **Sender**. Enter `A` as the character and `6` as the bit to flip. Click the red **Stop** button. In the display filter bar at the top, type `tcp.port == 5050` and press Enter.
+
+Right-click a matching packet and choose **Follow → TCP Stream**. Find the damaged codeword `10010100100` in the stream. In the Receiver terminal, look for error position `6` and the corrected character `A`. The correction happens in the Receiver, so the stream carries the damaged codeword.
 
 ## 1. Aim
 
@@ -369,36 +377,34 @@ In the code:
 
 **Sender**
 
-```cpp
-int ascii = readChar(), bit = 0;
-int h[12] = {};
-for (int pos : {3, 5, 6, 7, 9, 10, 11})
-    h[pos] = (ascii >> bit++) & 1;
-for (int p : {1, 2, 4, 8})
-    for (int pos = 1; pos <= 11; ++pos)
-        if (pos != p && (pos & p)) h[p] ^= h[pos];
-print(joinBits(h, 11, 1));  // positions 11 down to 1
-int flip = readInt();       // 0 skips the simulated error
-if (1 <= flip && flip <= 11) h[flip] ^= 1;
-auto socket = connectTcp(receiverIp, 5050);
-sendText(socket, joinBits(h, 11, 1));
+```text
+READ a character and the optional bit to flip
+data = the character's 7 ASCII bits
+PLACE data in positions 3, 5, 6, 7, 9, 10, 11, lowest bit first
+FOR each parity position (1, 2, 4, 8)
+    SET its bit so its group has an even number of 1s
+END FOR
+IF a valid flip position was entered
+    FLIP that bit
+END IF
+SEND the 11 bits from position 11 down to 1
 ```
 
 **Receiver**
 
-```cpp
-auto socket = acceptTcp(listenTcp(5050));
-auto h = indexBits(readText(socket), 11, 1);  // position 11 comes first
-int syndrome = 0, ascii = 0;
-for (int p : {1, 2, 4, 8}) {
-    int parity = 0;
-    for (int pos = 1; pos <= 11; ++pos)
-        if (pos & p) parity ^= h[pos];
-    if (parity) syndrome |= p;
-}
-if (1 <= syndrome && syndrome <= 11) h[syndrome] ^= 1;
-for (int pos : {11, 10, 9, 7, 6, 5, 3}) ascii = (ascii << 1) | h[pos];
-print(char(ascii));
+```text
+code = RECEIVE 11 bits, with position 1 at the right
+error position = 0
+FOR each parity position (1, 2, 4, 8)
+    IF its group has an odd number of 1s
+        ADD the parity position to error position
+    END IF
+END FOR
+IF error position is between 1 and 11
+    FLIP the bit at error position
+END IF
+READ the data bits from left to right, skipping the parity bits
+PRINT the character made from the data bits
 ```
 
 ## 6. The code

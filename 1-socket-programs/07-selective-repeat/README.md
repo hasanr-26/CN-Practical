@@ -1,6 +1,6 @@
 # Experiment 7: Selective Repeat Sliding Window
 
-[Java](#2-how-to-perform-the-practical) · [C++](#c-implementation) · [Pseudocode](#pseudocode)
+[Java](#2-how-to-perform-the-practical) · [C++](#c-implementation) · [Pseudocode](#pseudocode) · [Wireshark quick start](#wireshark-quick-start)
 
 **Contents**
 1. Aim
@@ -15,6 +15,14 @@
 10. Viva questions
 
 ---
+
+## Wireshark quick start
+
+Open Wireshark and double-click **Adapter for loopback traffic capture** if both programs are on the same Windows PC. For two PCs, choose **Wi-Fi** or **Ethernet** on either PC and point the Sender at the Receiver's IPv4 address. Start the capture before running the programs.
+
+Start **Receiver** first, then start **Sender**. At the Sender, enter `6` frames, window size `4`, and lost frame `2`. Click the red **Stop** button. In the display filter bar at the top, type `tcp.port == 5003` and press Enter.
+
+Right-click a matching packet and choose **Follow → TCP Stream**. Find `ACK 3` followed by `NAK 2`, then `FRAME 2`. The Receiver terminal shows the buffered frames being delivered after frame `2` arrives.
 
 ## 1. Aim
 
@@ -301,36 +309,35 @@ Without errors GBN and SR have the same efficiency. With errors SR is better bec
 
 **Sender**
 
-```cpp
-auto [n, window, dropFrame] = readInputs();
-auto socket = connectTcp(receiverIp, 5003, /* receiveTimeoutMs */ 2000);
-vector<bool> acked(n, false);
-for (int base = 0, next = 0; base < n;) {
-    for (; next < n && next < base + window; ++next)
-        if (next == dropFrame) dropFrame = -1; else sendFrame(socket, next);
-    if (auto [kind, k] = readReply(socket); kind == ACK) acked[k] = true;
-    else if (kind == NAK) sendFrame(socket, k);
-    else for (int i : range(base, next)) if (!acked[i]) sendFrame(socket, i);
-    while (base < n && acked[base]) ++base;
-}
-sendText(socket, "END");
+```text
+READ the frame count, window size, and frame to skip once
+START with all frames marked as unacknowledged
+WHILE any frame still needs an ACK
+    SEND new frames within the window, with one chosen frame skipped
+    WAIT up to 2 seconds for a reply
+    IF the reply is ACK, MARK that frame as acknowledged
+    IF the reply is NAK, RESEND just the requested frame
+    IF the wait times out, RESEND unacknowledged frames in the window
+    MOVE the window past the acknowledged frames at its start
+END WHILE
+SEND "END"
 ```
 
 **Receiver**
 
-```cpp
-auto socket = acceptTcp(listenTcp(5003));
-int expected = 0;
-bool nakSent = false;
-set<int> buffered;
-for (string msg = readText(socket); msg != "END"; msg = readText(socket)) {
-    int k = frameNumber(msg);
-    buffered.insert(k); sendAck(socket, k);
-    if (k == expected) {
-        while (buffered.contains(expected)) deliver(expected++);
-        nakSent = false;
-    } else if (!nakSent) { sendNak(socket, expected); nakSent = true; }
-}
+```text
+expected = 0
+START with an empty buffer and no NAK sent
+WHILE the next message is a frame
+    SAVE the frame in the buffer and ACK its number
+    IF it is the expected frame
+        DELIVER all consecutive frames starting at expected
+        SET expected to the first missing frame
+        CLEAR the NAK flag
+    ELSE IF no NAK has been sent for the gap
+        NAK the missing frame and set the flag
+    END IF
+END WHILE
 ```
 
 ## 6. Solution

@@ -6,6 +6,8 @@
 >
 > Both are correct. Pick the one you have practised.
 
+[Wireshark quick start](#wireshark-quick-start)
+
 **Contents**
 1. Aim
 2. How to perform the practical
@@ -17,6 +19,12 @@
 8. Viva questions
 
 ---
+
+## Wireshark quick start
+
+In Packet Tracer, choose **Simulation** and enable **ARP** and **ICMP**. From PC0, ping PC1 (`192.168.1.3`) and then PC2 (`192.168.1.130`). Click **Capture/Forward** and watch the cross-subnet ping pass through the router.
+
+On a real lab network, start Wireshark on the sending PC's **Ethernet** interface and repeat a same-subnet ping and a cross-subnet ping. Stop and filter `arp || icmp`. Compare the packets' Ethernet destinations. The same-subnet ping uses the peer's MAC address, and the cross-subnet ping uses the default gateway's MAC address on this link.
 
 ## 1. Aim
 

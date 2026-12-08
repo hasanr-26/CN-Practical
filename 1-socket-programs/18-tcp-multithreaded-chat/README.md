@@ -1,6 +1,6 @@
 # Experiment 18: TCP Multithreaded chat
 
-[Java](#2-how-to-perform-the-practical) · [C++](#c-implementation) · [Pseudocode](#pseudocode)
+[Java](#2-how-to-perform-the-practical) · [C++](#c-implementation) · [Pseudocode](#pseudocode) · [Wireshark quick start](#wireshark-quick-start)
 
 **Contents**
 1. Aim
@@ -14,6 +14,14 @@
 9. Viva questions
 
 ---
+
+## Wireshark quick start
+
+Open Wireshark and double-click **Adapter for loopback traffic capture** if both programs are on the same Windows PC. For two PCs, choose **Wi-Fi** or **Ethernet** on either PC and point the Client at the Server's IPv4 address. Start the capture before running the programs.
+
+Start **Server** first, then start **Client**. Send `Hello server` from the Client and `Hi, server here` from the Server, then type `bye`. Click the red **Stop** button. In the display filter bar at the top, type `tcp.port == 5018` and press Enter.
+
+Right-click a matching packet and choose **Follow → TCP Stream**. Find both messages and `bye`. Click **Back** in the stream window to return to the port filter and see the opening TCP handshake in the packet list.
 
 ## 1. Aim
 
@@ -285,36 +293,36 @@ client so many clients can connect at once. (b) is a group chat; we explain it b
 
 **Server**
 
-```cpp
-auto client = acceptTcp(listenTcp(5018));
-startThread([&] {
-    while (auto msg = readTextOrEof(client)) {
-        print(msg); if (msg == "bye") break;
-    }
-    endChat();
-});
-while (auto line = readLineOrEof()) {
-    sendText(client, line);
-    if (line == "bye") break;
-}
-endChat();
+```text
+LISTEN on TCP port 5018 and accept the client
+START a receive thread
+    REPEAT
+        message = READ from the client
+        PRINT message
+    UNTIL "bye" arrives or the connection closes
+ON the main thread
+    REPEAT
+        line = READ from the keyboard
+        SEND line to the client
+    UNTIL line is "bye"
+END the chat when either thread finishes
 ```
 
 **Client**
 
-```cpp
-auto server = connectTcp(serverIp, 5018);
-startThread([&] {
-    while (auto msg = readTextOrEof(server)) {
-        print(msg); if (msg == "bye") break;
-    }
-    endChat();
-});
-while (auto line = readLineOrEof()) {
-    sendText(server, line);
-    if (line == "bye") break;
-}
-endChat();
+```text
+CONNECT to the server on TCP port 5018
+START a receive thread
+    REPEAT
+        message = READ from the server
+        PRINT message
+    UNTIL "bye" arrives or the connection closes
+ON the main thread
+    REPEAT
+        line = READ from the keyboard
+        SEND line to the server
+    UNTIL line is "bye"
+END the chat when either thread finishes
 ```
 
 ## 6. Solution

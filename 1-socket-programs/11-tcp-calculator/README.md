@@ -1,6 +1,6 @@
 # Experiment 11: TCP Calculator (Arithmetic + Trigonometry)
 
-[Java](#2-how-to-perform-the-practical) · [C++](#c-implementation) · [Pseudocode](#pseudocode)
+[Java](#2-how-to-perform-the-practical) · [C++](#c-implementation) · [Pseudocode](#pseudocode) · [Wireshark quick start](#wireshark-quick-start)
 
 **Contents**
 1. Aim
@@ -14,6 +14,14 @@
 9. Viva questions
 
 ---
+
+## Wireshark quick start
+
+Open Wireshark and double-click **Adapter for loopback traffic capture** if both programs are on the same Windows PC. For two PCs, choose **Wi-Fi** or **Ethernet** on either PC and point the Client at the Server's IPv4 address. Start the capture before running the programs.
+
+Start **Server** first, then start **Client**. In the Client window, enter `10 + 5`, then `sin 30`, then `exit`. Click the red **Stop** button. In the display filter bar at the top, type `tcp.port == 5011` and press Enter.
+
+Right-click a matching packet and choose **Follow → TCP Stream**. Find each expression and its reply, `Result = 15.0000` and `Result = 0.5000`. The final `exit` ends the session.
 
 ## 1. Aim
 
@@ -284,32 +292,31 @@ would give sin of 30 radians = -0.988, a classic mistake.
 
 **Server**
 
-```cpp
-auto client = acceptTcp(listenTcp(5011));
-while (true) {
-    string request = readText(client);
-    if (request == "exit") break;
-    auto p = split(request);
-    try {
-        double result = (p.size() == 3)
-            ? arithmetic(p[1], number(p[0]), number(p[2]))  // +, -, *, /
-            : trig(p[0], radians(number(p[1])));            // sin, cos, tan
-        sendText(client, formatDecimal(result, 4));
-    } catch (InvalidExpression) { sendText(client, "Invalid input"); }
-}
+```text
+LISTEN on TCP port 5011 and accept the client
+WHILE the next request is something other than "exit"
+    IF the request looks like number, operator, number
+        result = DO the arithmetic
+    ELSE IF the request is a trig function and an angle
+        CONVERT the angle from degrees to radians
+        result = CALCULATE sin, cos, or tan
+    ELSE
+        SEND "Invalid input" and wait for the next request
+    END IF
+    SEND result rounded to 4 decimal places
+END WHILE
 ```
 
 **Client**
 
-```cpp
-auto server = connectTcp(serverIp, 5011);
-string request;
-while (readLine(request)) {
-    sendText(server, request);
-    if (request == "exit") break;
-    print(readText(server));
-}
-close(server);
+```text
+CONNECT to the server on TCP port 5011
+REPEAT
+    request = READ a line from the keyboard
+    SEND request to the server
+    IF request is "exit", STOP
+    PRINT the reply
+END REPEAT
 ```
 
 ## 6. Solution
